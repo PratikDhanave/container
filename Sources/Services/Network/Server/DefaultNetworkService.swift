@@ -124,6 +124,14 @@ public actor DefaultNetworkService: NetworkService {
             return
         }
         for allocation in allocations {
+            // A hostname allocated again by another session shares this address; that session still owns it.
+            let hostname = AttachmentOptions.canonicalHostname(allocation.hostname)
+            let heldByOtherSession = allocationsBySession.values.contains { held in
+                held.contains { AttachmentOptions.canonicalHostname($0.hostname) == hostname }
+            }
+            if heldByOtherSession {
+                continue
+            }
             _ = try? await allocator.deallocate(hostname: allocation.hostname)
             macAddresses.removeValue(forKey: allocation.index)
         }
